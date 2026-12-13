@@ -57,7 +57,7 @@ jobs:
           REF: ${{ github.event.workflow_run.head_branch }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
         run: |
-          name="${REF#subject/}"; name="${name%%/*}"
+          name="${REF#subject/}"; name="${name%%+*}"
           python3 verifier/checks/g3.py g3 --subject subject --suite subject/hidden-suite \
             --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN"
       - uses: actions/attest-build-provenance@v2
