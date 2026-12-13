@@ -1,0 +1,45 @@
+# G2: the visible checks on a frozen subject. A subject is pushed by the control plane (never by a
+# producer, which has no network to GitHub) to a branch subject/<intent>-r<revision>.
+name: G2
+
+on:
+  push:
+    branches: ['subject/**']
+    paths: ['web/**', 'api/**', 'checks/**', '.github/workflows/g2.yml']
+
+concurrency:
+  group: g2-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  g2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write      # keyless signing through the workflow's OIDC identity (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Visible checks
+        env:
+          REF: ${{ github.ref_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          name="${REF#subject/}"
+          python3 checks/g2.py g2 --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: g2/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g2-evidence
+          path: g2/
