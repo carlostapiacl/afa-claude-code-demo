@@ -1,0 +1,71 @@
+# G3: the hidden checks on a subject whose G2 passed. Triggered by workflow_run, so this file and the
+# check scripts are always the default branch's, never the subject's. The hidden suite comes from a
+# private repository through a read-only deploy key; its content and messages never reach this log.
+# (workflow_run takes no `paths` filter; the G2 run it follows has one.)
+name: G3
+
+on:
+  workflow_run:
+    workflows: [G2]
+    types: [completed]
+    branches: ['subject/**']
+
+concurrency:
+  group: g3-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  g3:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Verifier scripts (default branch)
+        uses: actions/checkout@v4
+        with:
+          path: verifier
+          persist-credentials: false
+      - name: Subject (the commit G2 checked)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: subject
+          persist-credentials: false
+      - name: Hidden suite (private, read-only key)
+        uses: actions/checkout@v4
+        with:
+          repository: carlostapiacl/afa-claude-code-demo-hidden
+          ssh-key: ${{ secrets.HIDDEN_SUITE_KEY }}
+          path: subject/hidden-suite
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: A user for the code under test, with no write access to the runner's files
+        run: |
+          sudo useradd --system --no-create-home --shell /usr/sbin/nologin afa-test
+          sudo install -d -o afa-test -m 700 /tmp/afa-test-home
+      - name: Hidden checks
+        env:
+          REF: ${{ github.event.workflow_run.head_branch }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          name="${REF#subject/}"; name="${name%%/*}"
+          python3 verifier/checks/g3.py g3 --subject subject --suite subject/hidden-suite \
+            --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: g3/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: g3-evidence
+          path: |
+            g3/report.json
+            g3/evidence.json

@@ -34,7 +34,7 @@ jobs:
           REF: ${{ github.ref_name }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
         run: |
-          name="${REF#subject/}"
+          name="${REF#subject/}"; name="${name%%/*}"   # subject/<intent>-r<rev>[/<push>]
           python3 checks/g2.py g2 --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN"
       - uses: actions/attest-build-provenance@v2
         with:
@@ -42,4 +42,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: g2-evidence
-          path: g2/
+          path: |
+            g2/report.json
+            g2/evidence.json
