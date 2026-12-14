@@ -38,6 +38,17 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
           path: subject
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reviewer (before the hidden suite exists on this runner)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          npm install -g --no-fund --no-audit @anthropic-ai/claude-code@2.1.346 > /dev/null
+          mkdir -p review g3 && git -C subject archive HEAD | tar -x -C review
+          rm -rf review/.claude review/.mcp.json
+          python3 verifier/checks/review.py review g3/review.json
       - name: Hidden suite (private, read-only key)
         uses: actions/checkout@v4
         with:
@@ -45,9 +56,6 @@ jobs:
           ssh-key: ${{ secrets.HIDDEN_SUITE_KEY }}
           path: subject/hidden-suite
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
       - name: A user for the code under test, with no write access to the runner's files
         run: |
           sudo useradd --system --no-create-home --shell /usr/sbin/nologin afa-test
@@ -59,7 +67,7 @@ jobs:
         run: |
           name="${REF#subject/}"; name="${name%%+*}"
           python3 verifier/checks/g3.py g3 --subject subject --suite subject/hidden-suite \
-            --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN"
+            --intent "${name%-r*}" --revision "${name##*-r}" --reference "$RUN" --review g3/review.json
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: g3/report.json

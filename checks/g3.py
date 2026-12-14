@@ -64,6 +64,7 @@ def main():
     ap.add_argument("--intent", required=True)
     ap.add_argument("--revision", type=int, required=True)
     ap.add_argument("--reference", required=True)
+    ap.add_argument("--review", help="the reviewer's answer (checks/review.py); G3 passes only if it passes too")
     ap.add_argument("--no-sandbox", action="store_true", help="local tests only: run without nonet.sh")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -84,7 +85,7 @@ def main():
               "commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=args.subject, capture_output=True,
                                        text=True, check=True).stdout.strip(),
               "reference": args.reference, "results": results, "sandbox": sandbox,
-              "reviewer": "not run: the reviewer's token is not set yet (VERIFY.md)"}
+              "reviewer": "not run" if not args.review else json.load(open(args.review))}
     raw = json.dumps(report, indent=1, sort_keys=True).encode()
     with open(os.path.join(args.out, "report.json"), "wb") as f:
         f.write(raw)
@@ -92,7 +93,8 @@ def main():
         policy = f.read().strip()
     evidence = {"gate": "G3", "intentId": args.intent, "revision": args.revision, "subject": report["subject"],
                 "evaluator": "review-agent",
-                "verdict": "pass" if ids and all(r["passed"] for r in results.values()) else "fail",
+                "verdict": "pass" if ids and all(r["passed"] for r in results.values())
+                and (not args.review or report["reviewer"].get("verdict") == "pass") else "fail",
                 "reference": args.reference, "digest": "sha256:" + hashlib.sha256(raw).hexdigest(),
                 "checks": ids, "suite": report["suite"], "policy": policy,
                 "producedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
