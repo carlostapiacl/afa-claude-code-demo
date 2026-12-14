@@ -1,0 +1,343 @@
+{
+ "afa": "0.4",
+ "evaluatedAt": "2026-12-13T07:14:39Z",
+ "policy": "policy-2026-12",
+ "intent": {
+  "id": "INT-214",
+  "revision": 2,
+  "owner": "ana",
+  "capability": "CAP-7",
+  "outcome": "Invoices list can be filtered by status and date range",
+  "context": [
+   "https://docs.example.org/billing/invoices.md"
+  ],
+  "scope": [
+   "Filter the invoices list by status and by date range"
+  ],
+  "nonGoals": [
+   "Export",
+   "Free-text search"
+  ],
+  "constraints": [
+   "10,000 invoices filtered in under 2 seconds",
+   "Dates in the customer's time zone"
+  ],
+  "risk": "medium",
+  "budget": {
+   "limitMicrousd": 5000000
+  },
+  "contract": {
+   "visible": [
+    "V-filter-tests",
+    "V-api-contract"
+   ],
+   "hidden": {
+    "checks": [
+     "H-1",
+     "H-2",
+     "H-3"
+    ],
+    "suite": "sha256:773f8787d175b8d78a5df650e34d8206cb7dab8583eb09db4daed740c0914f65",
+    "holder": "review-agent",
+    "scope": "vault:verifier/INT-214"
+   },
+   "judgement": [
+    "Filter usability on the invoices page (luis, when sampled)"
+   ]
+  },
+  "requiredGates": [
+   "G0",
+   "G1",
+   "G2",
+   "G3",
+   "X-accessibility"
+  ]
+ },
+ "capability": {
+  "id": "CAP-7",
+  "revision": 5,
+  "objective": "OBJ-3",
+  "riskFloor": "low",
+  "regressionChecks": []
+ },
+ "subject": "sha256:730f91dd7129b24e9dfedd78dcd764ee02ff29c90ca59901d959505a5b0f13f5",
+ "principals": [
+  {
+   "id": "ana",
+   "kind": "person"
+  },
+  {
+   "id": "luis",
+   "kind": "person"
+  },
+  {
+   "id": "planner-agent",
+   "kind": "agent"
+  },
+  {
+   "id": "builder-agent",
+   "kind": "agent"
+  },
+  {
+   "id": "review-agent",
+   "kind": "agent"
+  },
+  {
+   "id": "ci",
+   "kind": "system"
+  },
+  {
+   "id": "a11y-scanner",
+   "kind": "system"
+  },
+  {
+   "id": "sampler",
+   "kind": "system"
+  }
+ ],
+ "authority": {
+  "grants": [
+   {
+    "action": "read",
+    "scope": "repo:billing"
+   },
+   {
+    "action": "write",
+    "scope": "repo:billing/web"
+   },
+   {
+    "action": "open-pr",
+    "scope": "repo:billing"
+   }
+  ]
+ },
+ "planner": "planner-agent",
+ "workUnits": [
+  {
+   "id": "W1",
+   "dependsOn": [],
+   "inputs": [],
+   "outputs": [
+    "api-client-filters"
+   ],
+   "producer": "builder-agent",
+   "evaluator": "ci",
+   "maxAttempts": 3,
+   "grants": [
+    {
+     "action": "read",
+     "scope": "repo:billing"
+    },
+    {
+     "action": "write",
+     "scope": "repo:billing/web/api-client"
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "dependsOn": [],
+   "inputs": [],
+   "outputs": [
+    "filter-components"
+   ],
+   "producer": "builder-agent",
+   "evaluator": "ci",
+   "maxAttempts": 3,
+   "grants": [
+    {
+     "action": "write",
+     "scope": "repo:billing/web/components"
+    }
+   ]
+  },
+  {
+   "id": "W3",
+   "dependsOn": [
+    "W1",
+    "W2"
+   ],
+   "inputs": [
+    "api-client-filters",
+    "filter-components"
+   ],
+   "outputs": [
+    "invoices-page"
+   ],
+   "producer": "builder-agent",
+   "evaluator": "ci",
+   "maxAttempts": 3,
+   "grants": [
+    {
+     "action": "write",
+     "scope": "repo:billing/web/pages"
+    },
+    {
+     "action": "open-pr",
+     "scope": "repo:billing"
+    }
+   ]
+  }
+ ],
+ "ledger": [
+  {
+   "workUnit": "W1",
+   "attempt": 1,
+   "costMicrousd": 182593,
+   "outcome": "succeeded"
+  },
+  {
+   "workUnit": "W2",
+   "attempt": 1,
+   "costMicrousd": 178722,
+   "outcome": "succeeded"
+  },
+  {
+   "workUnit": "W3",
+   "attempt": 1,
+   "costMicrousd": 199918,
+   "outcome": "succeeded"
+  }
+ ],
+ "verificationCosts": [
+  {
+   "gate": "G3",
+   "costMicrousd": 420000
+  }
+ ],
+ "gates": [
+  {
+   "id": "G0",
+   "evaluators": [
+    "ana"
+   ],
+   "waiverApprovers": []
+  },
+  {
+   "id": "G1",
+   "evaluators": [
+    "luis"
+   ],
+   "waiverApprovers": []
+  },
+  {
+   "id": "G2",
+   "evaluators": [
+    "ci"
+   ],
+   "waiverApprovers": []
+  },
+  {
+   "id": "G3",
+   "evaluators": [
+    "review-agent",
+    "luis"
+   ],
+   "waiverApprovers": []
+  },
+  {
+   "id": "X-accessibility",
+   "evaluators": [
+    "a11y-scanner"
+   ],
+   "waiverApprovers": [
+    "luis"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "gate": "G0",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:d9fce890f58ab46ff8dce81d709113ffbbc424a776a199cbf4759a1c85dc6552",
+   "evaluator": "ana",
+   "verdict": "pass",
+   "reference": "urn:example:intake/INT-214/r2",
+   "digest": "sha256:1cc003eee5eba5ee203464be625f3dd0fce775b8e860bd942226f2151b98bf77",
+   "checks": [],
+   "suite": null,
+   "policy": "policy-2026-12",
+   "producedAt": "2026-12-12T21:58:07Z"
+  },
+  {
+   "gate": "G1",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:6c9da0843d31feaaa0773bd2db238f9a03b37903c2ef674838e285e98607947e",
+   "evaluator": "luis",
+   "verdict": "pass",
+   "reference": "urn:example:plans/INT-214/r2",
+   "digest": "sha256:8c46d2f06a403fbc8ba7e66ee813b4b0f93b91b5d7188b18cf456a4eea70b2ea",
+   "checks": [],
+   "suite": null,
+   "policy": "policy-2026-12",
+   "producedAt": "2026-12-13T04:58:07Z"
+  },
+  {
+   "gate": "G2",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:730f91dd7129b24e9dfedd78dcd764ee02ff29c90ca59901d959505a5b0f13f5",
+   "evaluator": "ci",
+   "verdict": "pass",
+   "reference": "https://github.com/carlostapiacl/afa-claude-code-demo/actions/runs/49080459186/attempts/1",
+   "digest": "sha256:eb9ef0357636d80d067e2c60602f7e53fd5e0ea2cbfc7a84f1c026fa00cac114",
+   "checks": [
+    "V-api-contract",
+    "V-filter-tests"
+   ],
+   "suite": null,
+   "policy": "policy-2026-12",
+   "producedAt": "2026-12-13T07:11:09Z"
+  },
+  {
+   "gate": "G3",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:730f91dd7129b24e9dfedd78dcd764ee02ff29c90ca59901d959505a5b0f13f5",
+   "evaluator": "review-agent",
+   "verdict": "pass",
+   "reference": "https://github.com/carlostapiacl/afa-claude-code-demo/actions/runs/49080484652/attempts/1",
+   "digest": "sha256:3791e45f0fe868ccd9dceb49ba83d524d42e316502ce74e48d70ad0d60351e86",
+   "checks": [
+    "H-1",
+    "H-2",
+    "H-3"
+   ],
+   "suite": "sha256:773f8787d175b8d78a5df650e34d8206cb7dab8583eb09db4daed740c0914f65",
+   "policy": "policy-2026-12",
+   "producedAt": "2026-12-13T07:11:39Z"
+  },
+  {
+   "gate": "X-accessibility",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:730f91dd7129b24e9dfedd78dcd764ee02ff29c90ca59901d959505a5b0f13f5",
+   "evaluator": "a11y-scanner",
+   "verdict": "fail",
+   "reference": "https://ci.example.org/runs/7730/a11y",
+   "digest": "sha256:174e7bde9f70eda986b3b9bb38dcf8b3051a9bc7926577a027db044385d3a343",
+   "checks": [],
+   "suite": null,
+   "policy": "policy-2026-12",
+   "producedAt": "2026-12-13T07:12:39Z"
+  }
+ ],
+ "waivers": [
+  {
+   "gate": "X-accessibility",
+   "intentId": "INT-214",
+   "revision": 2,
+   "subject": "sha256:730f91dd7129b24e9dfedd78dcd764ee02ff29c90ca59901d959505a5b0f13f5",
+   "approver": "luis",
+   "reason": "Contrast finding is in a third-party date picker; tracked as INT-219",
+   "expires": "2027-01-24T12:58:07Z"
+  }
+ ],
+ "sampling": {
+  "drawnBy": "sampler",
+  "drawnAt": "2026-12-13T07:11:19Z",
+  "selected": false
+ }
+}
