@@ -1,0 +1,73 @@
+# G0 and G1, and the release G4: a person's approval through a GitHub Environment with a required
+# reviewer. The control plane pushes afa/bundle.json (what the person approves) to intent/<intent>-r<rev>
+# for G0 then G1, or to release/<intent>-r<rev> for G4. A job runs only after its Environment is approved;
+# it records who approved, from GitHub's API, and attests the report as G2 and G3 do.
+name: People
+
+on:
+  push:
+    branches: ['intent/**', 'release/**']
+    paths: ['afa/**']
+
+concurrency:
+  group: people-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  g0:
+    if: startsWith(github.ref, 'refs/heads/intent/')
+    runs-on: ubuntu-24.04
+    environment: afa-G0
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read, id-token: write, attestations: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Record the approval
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: python3 checks/people.py G0 g0 --reference "$RUN" --run-id "${{ github.run_id }}" --repo "${{ github.repository }}"
+      - uses: actions/attest-build-provenance@v2
+        with: {subject-path: g0/report.json}
+      - uses: actions/upload-artifact@v4
+        with: {name: g0-evidence, path: "g0/report.json\ng0/evidence.json"}
+  g1:
+    needs: g0
+    runs-on: ubuntu-24.04
+    environment: afa-G1
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read, id-token: write, attestations: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Record the approval
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: python3 checks/people.py G1 g1 --reference "$RUN" --run-id "${{ github.run_id }}" --repo "${{ github.repository }}"
+      - uses: actions/attest-build-provenance@v2
+        with: {subject-path: g1/report.json}
+      - uses: actions/upload-artifact@v4
+        with: {name: g1-evidence, path: "g1/report.json\ng1/evidence.json"}
+  g4:
+    if: startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-24.04
+    environment: afa-G4
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read, id-token: write, attestations: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Record the approval
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: python3 checks/people.py G4 g4 --reference "$RUN" --run-id "${{ github.run_id }}" --repo "${{ github.repository }}"
+      - uses: actions/attest-build-provenance@v2
+        with: {subject-path: g4/report.json}
+      - uses: actions/upload-artifact@v4
+        with: {name: g4-evidence, path: "g4/report.json\ng4/evidence.json"}

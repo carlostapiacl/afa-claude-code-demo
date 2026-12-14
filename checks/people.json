@@ -1,0 +1,6 @@
+{
+ "comment": "Who each approving GitHub account is, per gate, in the bundle's principals. One person plays every role in this demo: identity is emulated (DECLARATION.md).",
+ "G0": {"carlostapiacl": "ana"},
+ "G1": {"carlostapiacl": "luis"},
+ "G4": {"carlostapiacl": "luis"}
+}
